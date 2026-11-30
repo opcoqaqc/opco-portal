@@ -20,7 +20,7 @@ from pathlib import Path
 
 import openpyxl
 
-XLSX = r"C:\Users\Msi\Desktop\UR-OSBL-WPR-33.xlsx"
+XLSX = r"C:\Users\Msi\Desktop\UR-OSBL-WPR-39.xlsx"
 
 ZONE_ROWS = range(10, 20)  # rows 10..19 inclusive
 COL_NAME      = 1   # B
@@ -48,10 +48,20 @@ def main():
     # Header row 3: report no in col M (12), R4 col M = date
     report_no = rows[2][12] if len(rows[2]) > 12 else None
     report_date = rows[3][12] if len(rows[3]) > 12 else None
+    report_date_iso = None
     if isinstance(report_date, datetime):
         report_date_iso = report_date.strftime("%Y-%m-%d")
-    else:
-        report_date_iso = None
+    elif isinstance(report_date, str) and report_date.strip():
+        # Newer workbooks (WPR-39+) store the date as a literal string like
+        # "21/10/2026" instead of an Excel date cell. Accept dd/mm/yyyy,
+        # dd-mm-yyyy, yyyy-mm-dd — fall back to None on mismatch.
+        s = report_date.strip()
+        for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%Y/%m/%d"):
+            try:
+                report_date_iso = datetime.strptime(s, fmt).strftime("%Y-%m-%d")
+                break
+            except ValueError:
+                continue
 
     # Row 9 (0-indexed: 8) is the OSBL-Welding total
     total_row = rows[8]
